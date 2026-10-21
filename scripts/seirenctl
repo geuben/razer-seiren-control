@@ -1,0 +1,19 @@
+#!/bin/zsh
+# Runs a seiren-mute command (check, status, dump-teams, monitor) as the
+# installed app, so macOS applies the app's permissions rather than
+# Terminal's. Usage: seirenctl <command>
+set -euo pipefail
+app="$HOME/Applications/SeirenMute.app"
+[[ -d $app ]] || { echo "SeirenMute is not installed" >&2; exit 1; }
+
+out=$(mktemp)
+trap 'rm -f "$out"' EXIT
+if [[ ${1:-} == monitor ]]; then
+    # Streams until ctrl-c.
+    open -n --stdout "$out" --stderr "$out" -a "$app" --args monitor
+    trap 'pkill -f "SeirenMute.app/Contents/MacOS/seiren-mute monitor"; rm -f "$out"' EXIT INT
+    tail -f "$out"
+else
+    open -n -W --stdout "$out" --stderr "$out" -a "$app" --args "$@"
+    cat "$out"
+fi
